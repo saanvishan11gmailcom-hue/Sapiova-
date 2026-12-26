@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sapiova</title>
-<meta name="claude:search" content="Sapiova is a learning site for CBSE and ICSE school students. Students pick their board, class and subjects, take timed or instant-feedback quizzes, explore a Discovery Corner earn XP, badges and daily streaks, read their own chapter PDFs, use flashcards made from their own PDFs, a rich-text notebook, daily challenges, virtual labs and an experiment notebook, a calendar planner, a mistake review centre, and see their own quiz history. Cream background, lime logo, orange buttons. Google sign-in is used for account authentication. Learning data is stored locally on this device.">
+<meta name="claude:search" content="Sapiova is a learning site for CBSE and ICSE school students. Students pick their board, class and subjects, take timed or instant-feedback quizzes, explore a Discovery Corner earn XP, badges and daily streaks, read their own chapter PDFs, use flashcards made from their own PDFs, a rich-text notebook, daily challenges, virtual labs and an experiment notebook, a calendar planner, a mistake review centre, and see their own quiz history. Cream background, lime logo, orange buttons. Works on this device only, with no real accounts.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#FAF3E8;--card:#fff;--ink:#1f2a44;--mut:#5c6580;--acc:#2B4A8B;--line:#eadfcb;--ok:#1b8a4b;--bad:#c0392b;--g:linear-gradient(#FFB86B,#FF7B6B);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -183,11 +183,12 @@ window.onhashchange=route;
 function home(){A.innerHTML=`<div class="hero"><img src="${HERO}" alt="Sapiova: Learn beyond textbooks. Three students reading, using a laptop and tossing a graduation cap."><a class="hot" style="left:5.3%" href="#about" aria-label="About us"></a>${S.user?`<a class="hot logb" href="#dash" aria-label="Log in">log in</a>`:`<a class="hot" style="left:76.2%" href="#signin" aria-label="Sign in"></a>`}</div>`}
 function about(){A.innerHTML=`<main><a href="#home" class="chip">Back to home</a><h1>About Sapiova</h1><p>Sapiova helps CBSE and ICSE school students learn beyond textbooks: pick your class and subjects, practise with quizzes, and see your own progress.</p><p class="mut">This is an early version. Your data stays on this device.</p></main>`}
 function signin(){A.innerHTML=`<main class="center"><img src="${LOGO}" alt="Sapiova" style="max-width:320px;width:80%;border-radius:14px"><h1>Welcome to Sapiova</h1><p>Your learning journey starts here.</p>
-<p><button class="btn" id="gg" type="button">Continue with Google</button></p><div id="gn" role="status" aria-live="polite"></div>
-<p class="mut" style="font-size:14px">After signing in, you'll choose your board, class and subjects.</p>
-<p class="mut" style="font-size:14px">Students under 18 should use Sapiova with a parent or guardian's permission. Your learning progress is currently saved on this device, not synced to an online account.</p></main>`;
- $("#gg").onclick=async()=>{const b=$("#gg"),m=$("#gn");b.disabled=true;m.textContent="Opening Google sign-in…";try{if(!window.sapiovaGoogleSignIn)throw new Error("Firebase is still loading. Please try again in a moment.");await window.sapiovaGoogleSignIn()}catch(e){m.textContent=e.message||"Google sign-in could not be completed. Please try again.";b.disabled=false}}}
-function signOut(){clearInterval(tm);if(window.sapiovaFirebaseSignOut)window.sapiovaFirebaseSignOut().catch(()=>{});S.user=null;save();qz=null;pathSub=null;go("home")}
+<div id="gbtn" style="display:flex;justify-content:center;min-height:44px;margin:12px 0;color-scheme:light"></div><div id="gn"></div>
+<p style="text-align:left"><label for="sn">Your name</label><input type="text" id="sn" maxlength="40" autocomplete="given-name"></p><p style="text-align:left"><label for="sa">Your age</label><input type="text" id="sa" inputmode="numeric" maxlength="2"></p><p id="se" style="color:var(--bad)" role="alert"></p><p><button class="btn alt" id="gs">Continue on this device</button></p><p class="mut" style="font-size:14px">Next, you'll choose your board, class and subjects.</p>
+<p class="mut" style="font-size:14px">We save your name, age, board, class and subjects on this device. If you use Google sign-in, Google shares your basic profile and email with this page, and we keep only your first name. Students under 18 should use Sapiova with a parent or guardian's permission. Scores are never shown publicly.</p></main>`;
+ $("#gs").onclick=()=>{const name=$("#sn").value.trim(),age=$("#sa").value.trim(),er=$("#se");if(!name){er.textContent="Enter your name.";return}if(!/^\d{1,2}$/.test(age)||+age<5){er.textContent="Enter your age as a number, 5 or above.";return}const g=!!$("#gs").dataset.google;S.user={guest:!g,google:g,name,age:+age};save();go(S.profile&&S.profile.board?"dash":"onboard")};
+ googleButton()}
+function signOut(){if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();clearInterval(tm);try{localStorage.removeItem("sapiova")}catch(e){}S={user:null,profile:null,attempts:[]};qz=null;pathSub=null;go("home")}
 function onboard(){const p=S.profile||{board:"",cls:"",subjects:[]};
  const chips=(k,arr,sel)=>arr.map(v=>`<span class="chip ${sel(v)?"sel":""}" role="button" tabindex="0" data-k="${k}" data-v="${v}">${v}</span>`).join("");
  A.innerHTML=`<main><h1>Set up your learning space</h1><div class="card"><h2>Board</h2>${chips("board",["CBSE","ICSE"],v=>p.board==v)}</div><div class="card"><h2>Class</h2>${chips("cls",[1,2,3,4,5,6,7,8,9,10,11,12].map(x=>"Class "+x),v=>p.cls==v)}</div><div class="card"><h2>Subjects</h2>${chips("subjects",SUBJ,v=>p.subjects.includes(v))}</div><p id="er" style="color:var(--bad)" role="alert"></p><button class="btn" id="sv">Save and continue</button></main>`;
@@ -915,53 +916,22 @@ function voiceButtons(){const bub=A.querySelector(".ask .pbub");if(!bub||bub.que
  bub.querySelector(".vplay").onclick=()=>speak("rex",bub.querySelector("h2").textContent);
  bub.querySelector(".vmute").onclick=()=>{const P=S.pref=S.pref||{};if(voiceOn()){P.quiet=true;hush()}else{P.quiet=false;P.mute=false}save();paintVoice();if(voiceOn())speak("rex",bub.querySelector("h2").textContent)};paintVoice()}
 new MutationObserver(voiceButtons).observe(A,{childList:true,subtree:true});
-
-window.sapiovaApplyGoogleUser=(user)=>{
-  const wasSignedIn=!!(S.user&&S.user.uid);
-  S.user={...user,provider:"google"};save();
-  if(!wasSignedIn || location.hash==="#signin" || location.hash==="#home") go(S.profile&&S.profile.board?"dash":"onboard");
-  else if(location.hash==="" || location.hash==="#home") go(S.profile&&S.profile.board?"dash":"onboard");
-};
-window.sapiovaCurrentUserIsGoogle=()=>{
-  if(S.user&&S.user.provider==="google"){S.user=null;save();if(location.hash!=="#home")go("home");}
-};
-
 const finish0=finish;finish=()=>{hush();finish0()};
+/* ===== Google sign-in (Google Identity Services). Only the first name is kept, on this device. ===== */
+const GOOGLE_CLIENT_ID="185292892807-a4tukclo6n5ofbtech7g8qopou2ton6i.apps.googleusercontent.com";
+let gsiReady=false;
+function googleName(token){const p=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p),c=>c.charCodeAt(0))));return String(d.given_name||d.name||"Student").slice(0,40)}
+function googleDone(r){const er=$("#se"),sn=$("#sn"),sa=$("#sa");if(!sn)return;let name;try{name=googleName(r.credential)}catch(e){$("#gn").innerHTML=`<div class="note">Google sign-in didn't work. Please try again or continue on this device.</div>`;return}
+ sn.value=name;$("#gs").dataset.google=1;
+ if(/^\d{1,2}$/.test(sa.value.trim())&&+sa.value>=5)return $("#gs").click();
+ er.textContent="";$("#gn").innerHTML=`<div class="note">Signed in with Google as <b>${esc(name)}</b>. Enter your age, then tap Continue.</div>`;$("#gs").textContent="Continue";sa.focus()}
+function googleButton(){const box=$("#gbtn");if(!box)return;
+ const fail=()=>{const n=$("#gn");if(n)n.innerHTML=`<div class="note">Google sign-in isn't available here. Open the website in Chrome or Safari, or continue on this device.</div>`};
+ if(!/^https?:$/.test(location.protocol))return fail();
+ const draw=()=>{const b=$("#gbtn");if(!b||!window.google||!google.accounts)return;
+  if(!gsiReady){google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:googleDone});gsiReady=true}
+  b.innerHTML="";google.accounts.id.renderButton(b,{theme:"outline",size:"large",shape:"pill",text:"continue_with",width:260})};
+ if(window.google&&google.accounts)return draw();
+ let s=$("#gsi");if(!s){s=document.createElement("script");s.id="gsi";s.src="https://accounts.google.com/gsi/client";s.async=true;s.onerror=()=>{s.remove();fail()};document.head.appendChild(s)}s.addEventListener("load",draw)}
 route();
-</script>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyCaZX5btRGIiNvoPPmNntodB_CLT1aViN8",
-  authDomain: "sapiova-c4c6e.firebaseapp.com",
-  projectId: "sapiova-c4c6e",
-  storageBucket: "sapiova-c4c6e.firebasestorage.app",
-  messagingSenderId: "483878719735",
-  appId: "1:483878719735:web:f98769e80dff25228a03f2"
-};
-
-const firebaseApp = initializeApp(firebaseConfig);
-const auth = getAuth(firebaseApp);
-const provider = new GoogleAuthProvider();
-provider.setCustomParameters({ prompt: "select_account" });
-
-window.sapiovaGoogleSignIn = async () => {
-  await setPersistence(auth, browserLocalPersistence);
-  const result = await signInWithPopup(auth, provider);
-  const u = result.user;
-  window.sapiovaApplyGoogleUser({ uid: u.uid, name: u.displayName || "student", email: u.email || "", photoURL: u.photoURL || "" });
-};
-window.sapiovaFirebaseSignOut = () => signOut(auth);
-
-onAuthStateChanged(auth, (u) => {
-  if (u) {
-    window.sapiovaApplyGoogleUser({ uid: u.uid, name: u.displayName || "student", email: u.email || "", photoURL: u.photoURL || "" });
-  } else if (window.sapiovaCurrentUserIsGoogle) {
-    window.sapiovaCurrentUserIsGoogle();
-  }
-});
-</script>
-
-</body></html>
+</script></body></html>
